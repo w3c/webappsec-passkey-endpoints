@@ -46,6 +46,9 @@ spec: webauthn-3; urlPrefix: https://www.w3.org/TR/webauthn-3
     type: dfn
         text: passkey; url: passkey
         text: pseudo-random function extension; url: prf-extension
+        text: pubKeyCredParams; url: dom-publickeycredentialcreationoptions-pubkeycredparams
+        text: PublicKeyCredentialParameters; url: dictdef-publickeycredentialparameters
+        text: COSEAlgorithmIdentifier; url: typedefdef-cosealgorithmidentifier
 </pre>
 
 <pre class="link-defaults">
@@ -66,7 +69,7 @@ text:scheme;        type:dfn;         spec:url
 
 <em>This section is non-normative.</em>
 
-[=WebAuthn Relying Party|WebAuthn Relying Parties=] (RPs) currently lack a way to programmatically advertise that they support [=passkeys=], where a user <span class="allow-2119">can</span> create a passkey for the service and where they can manage existing passkeys for the service. Passkeys can also be used for additional functions beyond sign in, such as signing and encryption. 
+[=WebAuthn Relying Party|WebAuthn Relying Parties=] (RPs) currently lack a way to programmatically advertise that they support [=passkeys=], where a user <span class="allow-2119">can</span> create a passkey for the service and where they can manage existing passkeys for the service. Passkeys can also be used for additional functions beyond sign in, such as signing and encryption.
 By proposing a well-known URL which defines a set of passkey-specific endpoints, this specification enables [=WebAuthn Clients=] and credential managers ([=authenticators=]) to link directly to workflow-specific and informational endpoints instead of the user needing to dig through their account settings and help pages.
 
 </div>
@@ -97,8 +100,19 @@ The returned JSON object can contain any of the members defined below.
 :   manage
 ::  This OPTIONAL member contains a direct URL to the passkey management page for a user account
 
+:   algUpgrade
+::  This OPTIONAL member contains a direct URL to a page for upgrading an existing passkey for a user account to a newer, more secure algorithm. If this member is not present, clients SHOULD use the `enroll` URL instead.
+
 :   prfUsageDetails
 ::  This OPTIONAL member contains a URL to an informational page describing how the RP uses the WebAuthn [=Pseudo-Random Function Extension=] (PRF).
+
+:   capabilities
+::  This OPTIONAL member contains a JSON object describing WebAuthn capabilities supported by the RP. It can contain any of the members defined below.
+
+    :   pubKeyCredParams
+    ::  This OPTIONAL member contains a JSON array of the public key credential types and algorithms the RP supports, in the same format as the [=pubKeyCredParams=] member of WebAuthn's `PublicKeyCredentialCreationOptions`.
+        Each entry is a JSON object matching the [=PublicKeyCredentialParameters=] dictionary, containing a `type` member (e.g., `"public-key"`) and an `alg` member set to a [=COSEAlgorithmIdentifier=].
+        Entries MUST be ordered from most to least preferred.
 
 
 <div class=example>
@@ -110,7 +124,16 @@ Content-Type: application/json
 {
    "enroll": "https://example.com/account/manage/passkeys/create",
    "manage": "https://example.com/account/manage/passkeys",
-   "prfUsageDetails": "https://example.com/help/passkeys#encryption"
+   "algUpgrade": "https://example.com/account/manage/passkeys/create?upgrade",
+   "prfUsageDetails": "https://example.com/help/passkeys#encryption",
+   "capabilities": {
+      "pubKeyCredParams": [
+         { "type": "public-key", "alg": -50 },
+         { "type": "public-key", "alg": -49 },
+         { "type": "public-key", "alg": -48 },
+         { "type": "public-key", "alg": -35 }
+      ]
+   }
 }
 ```
 </div>
@@ -154,30 +177,49 @@ Given a passkey's [=relying party identifier=], generate a passkey endpoints URL
 <em>This section is non-normative.</em>
 
 
-**enroll**
+<h3 id="usage-enroll"><code>enroll</code></h3>
 
 Passkey enrollments are typically driven by an RP's business logic and session context. Sometimes it can happen after a user successfully signs in with a password or goes through a password reset flow and other times when a user visits a dedicated "passkey creation" page.
 
 These passkey creation entry points can be difficult for users to find, as they're often buried inside account settings or help pages.
 
-Sample usage when this member is present: 
+Sample usage when this member is present:
 - Credential managers can show a "passkey upgrade available" button in a given account entry, taking the user directly to the RP's passkey creation page in their default browser.
 - Credential managers can provide a passkey upgrade flow after detecting a user sign in with a password by showing a notification to the user, which when clicked, takes the user directly to the RP's passkey creation page in their default browser.
 - WebAuthn clients can provide a passkey upgrade flow after detecting a user sign in with a password by showing a notification to the user, which when clicked, takes the user directly to the RP's passkey creation page.
 
-**manage**
+<h3 id="usage-manage"><code>manage</code></h3>
 
 Credential management is often buried inside account settings, which can be difficult for users to find.
 
-When this member is present, credential managers can display a direct link to the RP's passkey (or general credential management) page. 
+When this member is present, credential managers can display a direct link to the RP's passkey (or general credential management) page.
 
-**prfUsageDetails**
+<h3 id="usage-alg-upgrade"><code>algUpgrade</code></h3>
+
+Some RPs might want to handle a passkey algorithm upgrade differently from a new passkey enrollment, for example by explaining the benefits of upgrading, or by automatically replacing the older passkey once the new one is created.
+
+When this member is present, credential managers can take the user directly to this page when nudging them to upgrade a passkey to a newer, more secure algorithm (see [[#usage-pubkeycredparams]]). When this member is not present, credential managers can use the `enroll` member instead.
+
+<h3 id="usage-prf-usage-details"><code>prfUsageDetails</code></h3>
 
 Some Relying Parties (RPs) use the WebAuthn [=Pseudo-Random Function=] (PRF) Extension to sign or encrypt user data. Since passkeys are primarily designed for authentication, users may be unaware that deleting a PRF-enabled passkey could affect their saved data or other functionality.
 
 RPs leveraging PRF should provide a dedicated informational page detailing how their passkeys are used beyond authentication and the implications of deletion. This page's URL should be the value of the `prfUsageDetails` key.
 
 When this member is present, credential managers should display a warning during the passkey deletion flow, including a link to the RP's informational page.
+
+<h3 id="usage-pubkeycredparams"><code>capabilities.pubKeyCredParams</code></h3>
+
+Credential managers and authenticators do not currently have a way to know which public key credential algorithms an RP supports outside of a creation ceremony.
+
+Cryptographic algorithms evolve over time. Newer algorithms, such as post-quantum signature algorithms, can offer stronger security than those used by many existing passkeys. However, users typically have no visibility into which algorithm their passkey uses, nor whether the RP supports a stronger one.
+
+Sample usage when this member is present:
+- Credential managers can compare the algorithm of an existing passkey against the RP's supported algorithms and, if the RP supports a newer, more secure algorithm that the credential manager also supports, optionally nudge the user to upgrade their passkey. The credential manager can take the user directly to the RP's `algUpgrade` page (or, if not present, the `enroll` page) to create a new passkey using the stronger algorithm, and with the `manage` member, help the user remove the older passkey afterward.
+- Credential managers can determine whether existing passkeys for the RP are compatible with the algorithms the RP supports, for example, when importing or migrating passkeys between credential managers.
+- Credential managers can decide which algorithm to use when creating a new passkey for the RP.
+
+Credential managers are expected to avoid nudging users too frequently and to not prompt for an upgrade when the existing passkey's algorithm is already the most preferred algorithm both parties support.
 
 
 </div>
