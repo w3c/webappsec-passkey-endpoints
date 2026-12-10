@@ -1,0 +1,22 @@
+# EditorConfig is awesome: https://editorconfig.org
+root = true
+
+# Default settings for all files
+[*]
+end_of_line = lf
+charset = utf-8
+insert_final_newline = true
+indent_style = space
+indent_size = 4
+
+# Bikeshed source files (Uses 4 spaces, safe to strip trailing whitespace)
+[*.bs]
+indent_style = space
+indent_size = 4
+trim_trailing_whitespace = true
+
+# Standard Markdown files (README.md, CONTRIBUTING.md, etc.)
+[*.md]
+indent_style = space
+indent_size = 2
+trim_trailing_whitespace = false
