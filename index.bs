@@ -212,12 +212,12 @@ When this member is present, credential managers should display a warning during
 
 Credential managers and authenticators do not currently have a way to know which public key credential algorithms an RP supports outside of a creation ceremony.
 
-Cryptographic algorithms evolve over time. Newer algorithms, such as post-quantum signature algorithms, can offer stronger security than those used by many existing passkeys. However, users typically have no visibility into which algorithm their passkey uses, nor whether the RP supports a stronger one.
+Cryptographic algorithms evolve over time.
+Newer algorithms, such as post-quantum signature algorithms, can offer stronger security than those used by many existing passkeys.
+However, users typically have no visibility into which algorithm their passkey uses, nor whether the RP supports a stronger one.
 
-Sample usage when this member is present:
-- Credential managers can compare the algorithm of an existing passkey against the RP's supported algorithms and, if the RP supports a newer, more secure algorithm that the credential manager also supports, optionally nudge the user to upgrade their passkey. The credential manager can take the user directly to the RP's `algUpgrade` page (or, if not present, the `enroll` page) to create a new passkey using the stronger algorithm, and with the `manage` member, help the user remove the older passkey afterward.
-- Credential managers can determine whether existing passkeys for the RP are compatible with the algorithms the RP supports, for example, when importing or migrating passkeys between credential managers.
-- Credential managers can decide which algorithm to use when creating a new passkey for the RP.
+Credential managers can use this to compare the algorithm of an existing passkey against the RP's supported algorithms and, if the RP supports a newer, more secure algorithm that the credential manager also supports, optionally nudge the user to upgrade their passkey.
+The credential manager can take the user directly to the RP's `algUpgrade` page (or, if not present, the `enroll` page) to create a new passkey using the stronger algorithm, and with the `manage` member, help the user remove the older passkey afterward.
 
 Credential managers are expected to avoid nudging users too frequently and to not prompt for an upgrade when the existing passkey's algorithm is already the most preferred algorithm both parties support.
 
