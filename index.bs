@@ -9,7 +9,7 @@ URL: https://w3c.github.io/webappsec-passkey-endpoints/
 ED: https://w3c.github.io/webappsec-passkey-endpoints/
 TR: https://www.w3.org/TR/passkey-endpoints/
 Editor: Tim Cappalli, w3cid 111190, Okta https://www.okta.com/, tim.cappalli@okta.com
-Editor: Matthew Miller, w3cid 129314, OneSpan https://onespan.com/, matthew.miller@onespan.com
+Editor: Matthew Miller, w3cid 123033, OneSpan https://onespan.com/, matthew.miller@onespan.com
 Abstract: This specification defines a well-known URL which WebAuthn
  Relying Parties (RPs) can host to make their creation, management,
  and other informational endpoints discoverable by WebAuthn Clients
